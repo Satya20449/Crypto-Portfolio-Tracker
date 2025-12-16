@@ -25,6 +25,7 @@ public class CryptoPortfolioTracker {
 
             if (ch == 1) addTrade(sc);
             else if (ch == 2) showHoldings();
+
             else if (ch == 3) break;
         }
     }
@@ -47,6 +48,9 @@ public class CryptoPortfolioTracker {
 
     /* ---------- ADD TRADE ---------- */
     static void addTrade(Scanner sc) throws Exception {
+    	
+    	System.out.println("Name: ");
+    	String name = sc.nextLine();
 
         System.out.print("Symbol: ");
         String symbol = sc.nextLine().toUpperCase();
@@ -58,7 +62,7 @@ public class CryptoPortfolioTracker {
         double price = Double.parseDouble(sc.nextLine());
 
         FileWriter fw = new FileWriter(TRADE_FILE, true);
-        fw.write(symbol + "," + qty + "," + price + "\n");
+        fw.write(name + "," +symbol + "," + qty + "," + price + "\n");
         fw.close();
 
         System.out.println("Trade saved!");
@@ -67,24 +71,26 @@ public class CryptoPortfolioTracker {
     /* ---------- SHOW HOLDINGS ---------- */
     static void showHoldings() throws Exception {
 
-        Map<String, Integer> qtyMap = new HashMap<>();
-        Map<String, Double> costMap = new HashMap<>();
-
         BufferedReader br = new BufferedReader(new FileReader(TRADE_FILE));
         String line;
 
+        Map<String, Integer> qtyMap = new HashMap<>();
+        Map<String, Double> costMap = new HashMap<>();
+
         while ((line = br.readLine()) != null) {
-        	String[] p = line.split(",");
 
-        	// skip invalid / heading rows
-        	if (p.length < 3 || !p[1].matches("\\d+")) continue;
+            String[] p = line.split(",");
+            if (p.length < 4) continue;
 
-        	String s = p[0].trim().toUpperCase();
-        	int q = Integer.parseInt(p[1].trim());
-        	double price = Double.parseDouble(p[2].trim());
+            String name = p[0].trim();
+            String symbol = p[1].trim().toUpperCase();
+            int qty = Integer.parseInt(p[2].trim());
+            double price = Double.parseDouble(p[3].trim());
 
-            qtyMap.put(s, qtyMap.getOrDefault(s, 0) + q);
-            costMap.put(s, costMap.getOrDefault(s, 0.0) + q * price);
+            String key = name + "-" + symbol;
+
+            qtyMap.put(key, qtyMap.getOrDefault(key, 0) + qty);
+            costMap.put(key, costMap.getOrDefault(key, 0.0) + qty * price);
         }
         br.close();
 
@@ -97,25 +103,25 @@ public class CryptoPortfolioTracker {
         }
         br2.close();
 
-        if (qtyMap.isEmpty()) {
-            System.out.println("No trades available");
-            return;
-        }
+        System.out.println("\nName\tSymbol\tQty\tPnL");
 
-        System.out.println("\nSymbol  Qty  PnL");
+        for (String key : qtyMap.keySet()) {
 
-        for (String s : qtyMap.keySet()) {
-            int qty = qtyMap.get(s);
-            double avg = costMap.get(s) / qty;
+            String[] parts = key.split("-");
+            String name = parts[0];
+            String symbol = parts[1];
 
-            Double current = priceMap.get(s);
+            int qty = qtyMap.get(key);
+            double avg = costMap.get(key) / qty;
+
+            Double current = priceMap.get(symbol);
             if (current == null) {
-                System.out.println("Price not available for " + s);
+                System.out.println("Price not available for " + symbol);
                 continue;
             }
 
             double pnl = qty * (current - avg);
-            System.out.println(s + "   " + qty + "   " + pnl);
+            System.out.println(name + "\t" + symbol + "\t" + qty + "\t" + pnl);
         }
     }
 }
